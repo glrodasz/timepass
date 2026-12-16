@@ -47,7 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func updateTitle() {
         guard let button = statusItem.button else { return }
-        let identifiers = zones.identifiers
+        let now = Date()
+        let identifiers = zones.ordered(sortByTimeZone: prefs.sortByTimeZone, at: now)
         guard !identifiers.isEmpty else {
             button.title = "🌐"
             return
@@ -57,7 +58,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             showDate: prefs.showDate,
             showDay: prefs.showDay
         )
-        let now = Date()
         button.title = identifiers.map { identifier -> String in
             let iso = TimeZoneCatalog.shared.iso(for: identifier) ?? ""
             let flag = FlagEmoji.from(isoCode: iso)

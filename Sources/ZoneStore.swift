@@ -42,9 +42,26 @@ final class ZoneStore: ObservableObject {
         persist()
     }
 
-    func move(fromOffsets source: IndexSet, toOffset destination: Int) {
-        identifiers.move(fromOffsets: source, toOffset: destination)
+    /// Menu bar order. Sorted by time zone puts the earliest local time
+    /// (smallest UTC offset) on the left; otherwise the user's manual order.
+    func ordered(sortByTimeZone: Bool, at date: Date = Date()) -> [String] {
+        guard sortByTimeZone else { return identifiers }
+        return identifiers.enumerated().sorted { lhs, rhs in
+            let lhsOffset = Self.utcOffset(of: lhs.element, at: date)
+            let rhsOffset = Self.utcOffset(of: rhs.element, at: date)
+            if lhsOffset != rhsOffset { return lhsOffset < rhsOffset }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
+    }
+
+    func setOrder(_ newOrder: [String]) {
+        guard Set(newOrder) == Set(identifiers), newOrder.count == identifiers.count else { return }
+        identifiers = newOrder
         persist()
+    }
+
+    private static func utcOffset(of identifier: String, at date: Date) -> Int {
+        (TimeZone(identifier: identifier) ?? .current).secondsFromGMT(for: date)
     }
 
     func remove(at offsets: IndexSet) {

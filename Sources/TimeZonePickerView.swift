@@ -3,6 +3,7 @@ import SwiftUI
 enum PickerScope: String, CaseIterable, Identifiable {
     case all = "All"
     case enabled = "Enabled"
+    case order = "Order"
     var id: String { rawValue }
 }
 
@@ -23,7 +24,7 @@ struct TimeZonePickerView: View {
         switch scope {
         case .all:
             return base
-        case .enabled:
+        case .enabled, .order:
             return base.compactMap { country in
                 let kept = country.zones.filter { zones.isEnabled($0) }
                 return kept.isEmpty ? nil : country.narrowed(to: kept)
@@ -33,14 +34,24 @@ struct TimeZonePickerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            searchField
-                .padding(.horizontal, 10)
-                .padding(.top, 10)
-                .padding(.bottom, 6)
+            Group {
+                if scope == .order {
+                    sortToggle
+                } else {
+                    searchField
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
 
             Divider()
 
-            list
+            if scope == .order {
+                orderList
+            } else {
+                list
+            }
 
             Divider()
 
@@ -76,6 +87,70 @@ struct TimeZonePickerView: View {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(Color.accentColor.opacity(0.6), lineWidth: 1.5)
         )
+    }
+
+    private var sortToggle: some View {
+        Toggle(isOn: $prefs.sortByTimeZone) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Sort by Time Zone")
+                Text("Earliest on the left. Drag to set your own order.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .padding(.vertical, 2)
+    }
+
+    private var orderList: some View {
+        let order = zones.ordered(sortByTimeZone: prefs.sortByTimeZone)
+        return Group {
+            if order.isEmpty {
+                Text("No zones enabled")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(order, id: \.self) { identifier in
+                        orderRow(identifier)
+                    }
+                    .onMove { source, destination in
+                        var newOrder = order
+                        newOrder.move(fromOffsets: source, toOffset: destination)
+                        // A manual drag takes over from automatic sorting,
+                        // starting from the order the user was looking at.
+                        prefs.sortByTimeZone = false
+                        zones.setOrder(newOrder)
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        }
+        .frame(height: Self.rowHeight * Self.visibleRows + 8)
+    }
+
+    private func orderRow(_ identifier: String) -> some View {
+        let tz = TimeZone(identifier: identifier) ?? .current
+        let opts = ClockFormatOptions(useAMPM: prefs.useAMPM, showDate: false, showDay: false)
+        let time = ClockFormatter.format(.now, in: tz, options: opts)
+        let flag = FlagEmoji.from(isoCode: TimeZoneCatalog.shared.iso(for: identifier) ?? "")
+        let city = (identifier.split(separator: "/").last.map(String.init) ?? identifier)
+            .replacingOccurrences(of: "_", with: " ")
+
+        return HStack(spacing: 8) {
+            Text(flag).font(.system(size: 16))
+            Text(city)
+            Spacer()
+            Text(time)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            Image(systemName: "line.3.horizontal")
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
     }
 
     private var list: some View {
@@ -190,9 +265,9 @@ struct TimeZonePickerView: View {
                 }
             }
             .pickerStyle(.segmented)
-            .frame(width: 140)
+            .frame(width: 200)
             .onChange(of: scope) { newScope in
-                if newScope == .enabled { query = "" }
+                if newScope != .all { query = "" }
             }
         }
     }

@@ -28,7 +28,7 @@ It's for anyone who works across timezones and wants the answer in the menu bar:
 **Features**
 
 - Searchable country/timezone picker, typo-tolerant ("new yrok" still finds New York)
-- Multiple flag + time entries in the menu bar
+- Multiple flag + time entries in the menu bar, sorted by time zone or in your own drag-and-drop order
 - AM/PM, Show Date, Show Day toggles
 - Start at Login (modern `SMAppService`)
 
@@ -84,7 +84,7 @@ open Timepass.xcodeproj       # ⌘R in Xcode
 |---|---|
 | **Launch** | `main.swift` starts `NSApplication` as an accessory app and wires `AppDelegate`. On first launch, `ZoneStore` seeds your local timezone so the bar shows a flag and time right away. |
 | **Menu bar title** | `AppDelegate` joins one `flag time` entry per enabled zone. It redraws every 30 s and whenever the zone list or a preference changes. With no zones, it shows 🌐. |
-| **Picker** | Clicking the item opens a SwiftUI popover: a search field, the country list (single-zone countries toggle directly, multi-zone countries expand to their zones) and an **All / Enabled** switch. |
+| **Picker** | Clicking the item opens a SwiftUI popover: a search field, the country list (single-zone countries toggle directly, multi-zone countries expand to their zones) and an **All / Enabled / Order** switch. Order lists the menu bar zones: sorted by time zone by default (earliest on the left), or drag them into your own order. |
 | **Search** | `TimeZoneCatalog` matches country names, ISO codes and zone identifiers word by word ("new york", "united states york"), plus a few aliases (`usa`, `uk`, `uae`). When nothing starts with your query, `FuzzySearch` falls back to mid-word and typo-tolerant matches. |
 | **Preferences** | The gear menu toggles AM/PM (24-hour by default), Show Date, Show Day and Start at Login. |
 | **Persistence** | Enabled zones and toggles live in `UserDefaults`; nothing leaves your Mac. |
